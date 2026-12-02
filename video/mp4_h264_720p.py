@@ -264,9 +264,11 @@ def merge_sequential_videos(base_dir):
         folder_name = os.path.basename(root)
         seq_files = []
         
-        # Use the original regex logic: matches files with optional folder_name prefix
-        # This natively supports "1.mp4", "2-3.mp4", or "folderName_1.mp4"
-        pattern = re.compile(rf"^(?:{re.escape(folder_name)}[-_]?)?(\d+)(?:-(\d+))?\.mp4$", re.IGNORECASE)
+        # Matches files like 1.mp4, 1(2).mp4, 1-3.mp4, or folder_1(2).mp4, ignoring parentheses
+        pattern = re.compile(
+            rf"^(?:{re.escape(folder_name)}[-_]?)?(\d+)(?:-(\d+))?(?:\([^)]*\))?\.mp4$",
+            re.IGNORECASE,
+        )
 
         for f in files:
             if f.endswith(".tmp.mp4"):
@@ -313,7 +315,6 @@ def merge_sequential_videos(base_dir):
             min_num = valid_chain[0]["start"]
             max_num = valid_chain[-1]["end"]
             
-            # Revert exactly to the original strict file naming logic
             output = f"{folder_name}_{min_num}-{max_num}.mp4"
             output_path = Path(root) / output
 
