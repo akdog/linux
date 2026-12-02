@@ -11,7 +11,7 @@ from concurrent.futures import ThreadPoolExecutor, as_completed
 
 # --- Configuration ---
 VIDEO_EXTENSIONS = {".mp4", ".mkv", ".mov", ".ts"}
-THRESHOLD = 720
+THRESHOLD = 480
 COOLDOWN_SECONDS = 60
 CPU_THREADS = 2  # Limit to 2 threads for ~50% CPU usage on i5-4570T
 IS_WINDOWS = platform.system() == "Windows"
@@ -202,7 +202,7 @@ def process_videos(root_dir):
                     if filters:
                         command += ["-vf", ",".join(filters)]
                     command += [
-                        "-c:v", "h264_qsv", "-global_quality", "23",
+                        "-c:v", "h264_qsv", "-global_quality", "21",
                         "-fps_mode", "cfr", "-pix_fmt", "nv12"
                     ] + audio_args + ["-movflags", "+faststart", str(temp_dst)]
                 else:
