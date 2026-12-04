@@ -25,7 +25,7 @@ ExecStart=/usr/bin/podman run \
   --label "io.containers.autoupdate=registry" \
   --label PODMAN_SYSTEMD_UNIT=%n \
   -v /data/appdata/kavita:/kavita/config:Z \
-  -v /data/books:/books:ro,z \
+  -v /data/www/books:/books:ro,z \
   docker.io/jvmilazz0/kavita:latest
 
 ExecStop=/usr/bin/podman stop -t 15 kavita
