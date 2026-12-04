@@ -3,7 +3,7 @@ Description=Kavita Digital Library via Podman
 Wants=network-online.target
 After=network-online.target
 # Will not start and fails gracefully if books directory is missing
-ConditionPathExists=/data/books
+ConditionPathExists=/data/www/books
 
 [Service]
 Type=simple
