@@ -45,7 +45,7 @@ dns:
 
 proxy-groups:
   - {type: select, name: M, proxies: [HK, JP, SG, US, DIRECT]}
-  - {type: select, name: Default, proxies: [REJECT, DIRECT, M]}
+  - {type: select, name: Default, proxies: [REJECT, REJECT-DROP,DIRECT, M]}
   - {type: select, name: Google, proxies: [US-G, US, JP, SG, HK]}
   - {type: fallback, name: Relay, include-all-proxies: true, filter: "(?i).*(JP|SG|US|HK).*", url: "http://www.gstatic.com/generate_204", interval: 30}
   - {type: select, name: OpenAi, proxies: [JP, SG, US, HK]}
@@ -57,7 +57,7 @@ proxy-groups:
   - {type: select, name: TikTok, proxies: [JP]}
   - {type: select, name: Twitter, proxies: [US]}
   - {type: select, name: Youtube, include-all-proxies: true, filter: "(?i)^(?=.*(US))(?!.*(gemini|US-G)).*$"}
-  - {type: select, name: AD, proxies: [REJECT-DROP, PASS]}
+  - {type: select, name: AD, proxies: [REJECT,REJECT-DROP, PASS]}
   - {type: url-test, url: "https://www.gstatic.com/generate_204", interval: 30, tolerance: 300, timeout: 3000, max-failed-times: 3, include-all-proxies: true, hidden: true, name: HK, filter: "(?i)^(?=.*(HK))(?!.*(UDP|HY2)).*$"}
   - {type: url-test, url: "https://www.gstatic.com/generate_204", interval: 30, tolerance: 300, timeout: 3000, max-failed-times: 3, include-all-proxies: true, hidden: true, name: JP, filter: "(?i).*(JP).*"}
   - {type: url-test, url: "https://www.gstatic.com/generate_204", interval: 30, tolerance: 300, timeout: 3000, max-failed-times: 3, include-all-proxies: true, hidden: true, name: SG, filter: "(?i).*(SG).*"}
