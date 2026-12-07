@@ -123,7 +123,7 @@ rules:
   - AND,((DST-PORT,443),(NETWORK,UDP)),REJECT
   - DST-PORT,53,dns-out
   - DST-PORT,853,REJECT
-  - RULE-SET,reject-site,AD
+  - RULE-SET,reject-site,REJECT-DROP
   - RULE-SET,ad-site,AD
   - RULE-SET,ad-ip,AD
   - RULE-SET,huawei-site,REJECT-DROP
