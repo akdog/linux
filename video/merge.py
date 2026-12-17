@@ -63,7 +63,7 @@ def merge_sequential_videos(base_dir):
             min_num = valid_chain[0]["start"]
             max_num = valid_chain[-1]["end"]
             
-            output = f"{folder_name}_{min_num}-{max_num}.mp4"
+            output = f"{min_num}-{max_num}.mp4"
             output_path = Path(root) / output
 
             # Skip ONLY this specific chain if output exists, don't break the entire folder

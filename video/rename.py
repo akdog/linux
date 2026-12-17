@@ -1,6 +1,10 @@
 import re
 from pathlib import Path
 
+# --- Configuration ---
+RENAME_FILES = 1  # Set to 0 to skip renaming .mp4 files
+EXCLUDE_NUMBER_FOLDERS = {"Ai短剧"}  # Folders (without numeric prefix) where files do not get numeric prefixes
+
 
 # --- Helper Functions ---
 def format_file_name(name):
@@ -39,6 +43,9 @@ def clean_filename_prefix(filename, series_prefix=""):
     Recursively remove all nested/repeated prefixes using either '_' or '-'
     (e.g., 'Ai_s01e01_', '01-ai-', '01_Ai_', 'E01_')
     """
+    if re.match(r"^\d+-\d+\.mp4$", filename, flags=re.IGNORECASE):
+        return filename
+
     original = filename
     safe_prefix = re.escape(series_prefix) if series_prefix else ""
 
@@ -100,12 +107,19 @@ def process_directory_recursively(current_dir, current_season=1):
         folder_counter += 1
 
     # --- Step 2: Process .mp4 files ---
+    if not RENAME_FILES:
+        return
+
     mp4_files = [f for f in files if f.suffix.lower() == ".mp4"]
 
     if not mp4_files:
         return
 
     series_prefix = clean_foldername_prefix(current_dir.name)
+    add_number = not any(
+        clean_foldername_prefix(part) in EXCLUDE_NUMBER_FOLDERS
+        for part in current_dir.parts
+    )
 
     counter = 1
     for file_path in mp4_files:
@@ -122,8 +136,12 @@ def process_directory_recursively(current_dir, current_season=1):
             print(f"  Skipping: Main filename is empty '{original_name}'")
             continue
 
-        # Format: 01_anything_title.mp4
-        new_filename = f"{counter:02d}_{series_prefix}_{cleaned_stem}{file_suffix}"
+        # Format: title.mp4 for EXCLUDE_NUMBER_FOLDERS, 01_title.mp4 for others
+        if add_number:
+            new_filename = f"{counter:02d}_{cleaned_stem}{file_suffix}"
+        else:
+            new_filename = f"{cleaned_stem}{file_suffix}"
+
         new_file_path = file_path.with_name(new_filename)
 
         if file_path != new_file_path:
