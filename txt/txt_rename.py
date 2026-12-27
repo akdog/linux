@@ -19,22 +19,34 @@ def format_file_name(name):
 
 def clean_foldername_prefix(foldername):
     """
-    Remove existing '01_' or 'S01_' prefixes from the foldername.
+    Remove existing '01_' or 'S01_' prefixes from the foldername
     """
-    if "_" in foldername:
-        prefix, rest = foldername.split("_", 1)
-        if prefix.isdigit() or (prefix.upper().startswith("S") and prefix[1:].isdigit()):
-            return rest
+    try:
+        if "_" in foldername:
+            prefix, rest = foldername.split("_", 1)
+            is_digit_prefix = prefix.isdigit()
+            is_season_prefix = prefix.upper().startswith("S") and prefix[1:].isdigit()
+
+            if is_digit_prefix or is_season_prefix:
+                return rest
+    except ValueError:
+        pass
     return foldername
 
 
-def clean_filename_prefix(filename):
+def clean_filename_prefix(filename, series_prefix=""):
     """
     Recursively remove all nested/repeated prefixes including composite
-    'Series - Vol. XX - ' patterns and leading numbers.
+    'Series - Vol. XX - ' patterns.
     """
     original = filename
-    pattern = r"^(?:[^-_]+[-_\s]+(?:vol\.?|volume|v)\s*\d+[-_\s]+|(?:vol\.?|volume|v)\s*\d+[-_\s]+|\d+[-_\s]+)"
+    safe_prefix = re.escape(series_prefix) if series_prefix else ""
+
+    if safe_prefix:
+        # Match composite pattern first, then individual prefix components
+        pattern = rf"^(?:{safe_prefix}\s*[-_]\s*(?:vol\.?|volume|v)\s*\d+[-_\s]+|{safe_prefix}[-_\s]+|(?:vol\.?|volume|v)\s*\d+[-_\s]+|\d+[-_\s]+)"
+    else:
+        pattern = r"^(?:(?:vol\.?|volume|v)\s*\d+[-_\s]+|\d+[-_\s]+)"
 
     while True:
         cleaned = re.sub(pattern, "", filename, count=1, flags=re.IGNORECASE)
@@ -49,9 +61,9 @@ def clean_filename_prefix(filename):
 
 
 # --- Core Logic ---
-def process_directory_recursively(current_dir):
+def process_directory_recursively(current_dir, current_season=1):
     """
-    Recursively process directory: rename and traverse subfolders,
+    Recursively process directory: traverse subfolders without renaming,
     then process .epub files in the current level.
     """
     print(f"--- Scanning: {current_dir} ---")
@@ -65,25 +77,10 @@ def process_directory_recursively(current_dir):
     subdirs = sorted([x for x in all_items if x.is_dir()])
     files = sorted([x for x in all_items if x.is_file()])
 
-    # --- Step 1: Rename and recurse into subfolders ---
+    # --- Step 1: Recurse into subfolders (no renaming) ---
     folder_counter = 1
     for folder_path in subdirs:
-        original_folder_name = folder_path.name
-        cleaned_folder_name = clean_foldername_prefix(original_folder_name)
-        new_folder_name = f"{folder_counter:02d}_{cleaned_folder_name}"
-        new_folder_path = folder_path.with_name(new_folder_name)
-
-        if folder_path != new_folder_path:
-            try:
-                folder_path.rename(new_folder_path)
-                print(f"  [Folder] Renamed: '{original_folder_name}' -> '{new_folder_name}'")
-                folder_path = new_folder_path
-            except OSError as e:
-                print(f"  [!] Folder rename failed '{original_folder_name}': {e}")
-        else:
-            print(f"  [Folder] No change needed: '{original_folder_name}'")
-
-        process_directory_recursively(folder_path)
+        process_directory_recursively(folder_path, folder_counter)
         folder_counter += 1
 
     # --- Step 2: Process .epub files ---
@@ -92,11 +89,13 @@ def process_directory_recursively(current_dir):
     if not epub_files:
         return
 
+    series_prefix = clean_foldername_prefix(current_dir.name)
+
     counter = 1
     for file_path in epub_files:
         original_name = file_path.name
 
-        name_without_prefix = clean_filename_prefix(original_name)
+        name_without_prefix = clean_filename_prefix(original_name, series_prefix)
         file_stem = Path(name_without_prefix).stem
         file_suffix = file_path.suffix
 
@@ -106,8 +105,8 @@ def process_directory_recursively(current_dir):
             print(f"  Skipping: Main filename is empty '{original_name}'")
             continue
 
-        # Format: 01_Title.epub
-        new_filename = f"{counter:02d}_{cleaned_stem}{file_suffix}"
+        # Format: Series - Vol. 01 - Title.epub
+        new_filename = f"{series_prefix} - Vol. {counter:02d} - {cleaned_stem}{file_suffix}"
         new_file_path = file_path.with_name(new_filename)
 
         if file_path != new_file_path:
