@@ -63,7 +63,7 @@ def clean_filename_prefix(filename, series_prefix=""):
 # --- Core Logic ---
 def process_directory_recursively(current_dir, current_season=1):
     """
-    Recursively process directory: traverse subfolders without renaming,
+    Recursively process directory: rename and traverse subfolders,
     then process .epub files in the current level.
     """
     print(f"--- Scanning: {current_dir} ---")
@@ -77,9 +77,24 @@ def process_directory_recursively(current_dir, current_season=1):
     subdirs = sorted([x for x in all_items if x.is_dir()])
     files = sorted([x for x in all_items if x.is_file()])
 
-    # --- Step 1: Recurse into subfolders (no renaming) ---
+    # --- Step 1: Rename and recurse into subfolders ---
     folder_counter = 1
     for folder_path in subdirs:
+        original_folder_name = folder_path.name
+        cleaned_folder_name = clean_foldername_prefix(original_folder_name)
+        new_folder_name = f"{folder_counter:02d}_{cleaned_folder_name}"
+        new_folder_path = folder_path.with_name(new_folder_name)
+
+        if folder_path != new_folder_path:
+            try:
+                folder_path.rename(new_folder_path)
+                print(f"  [Folder] Renamed: '{original_folder_name}' -> '{new_folder_name}'")
+                folder_path = new_folder_path
+            except OSError as e:
+                print(f"  [!] Folder rename failed '{original_folder_name}': {e}")
+        else:
+            print(f"  [Folder] No change needed: '{original_folder_name}'")
+
         process_directory_recursively(folder_path, folder_counter)
         folder_counter += 1
 
