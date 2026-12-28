@@ -15,34 +15,6 @@ CLASH_USER_AGENT = "clash-verge"
 CLASH_FINGERPRINT = "chrome"
 
 
-# ================= Clash Processors =================
-class FlowDict(dict):
-    pass
-
-
-def flow_representer(dumper, data):
-    return dumper.represent_mapping("tag:yaml.org,2002:map", data, flow_style=True)
-
-
-yaml.add_representer(FlowDict, flow_representer)
-
-
-# Recursively apply FlowDict only to dictionaries inside lists
-def process_data(data):
-    if isinstance(data, dict):
-        return {k: process_data(v) for k, v in data.items()}
-    elif isinstance(data, list):
-        return [
-            (
-                FlowDict({k: process_data(v) for k, v in i.items()})
-                if isinstance(i, dict)
-                else process_data(i)
-            )
-            for i in data
-        ]
-    return data
-
-
 def filter_node_names_clash(
     proxies: List[Any], shared_kw: List[str], shared_ex_kw: List[str]
 ) -> Tuple[List[str], List[str]]:
@@ -135,6 +107,17 @@ def fetch_remote_yaml(
     raise RuntimeError("Fetch and cache failed")
 
 
+def dump_yaml(data: Any) -> bytes:
+    # Dump data in standard block YAML format
+    return yaml.dump(
+        data,
+        allow_unicode=True,
+        sort_keys=False,
+        default_flow_style=False,
+        width=float("inf"),
+    ).encode("utf-8")
+
+
 def process_yaml_content_clash(
     remote_yaml_text: str,
     template_path: Path,
@@ -144,7 +127,7 @@ def process_yaml_content_clash(
     shared_kw: list,
     shared_ex_kw: list,
     clean_node_fn,
-):
+) -> bytes:
     # Parse the remote YAML configuration directly
     try:
         input_data = yaml.safe_load(remote_yaml_text)
@@ -197,14 +180,7 @@ def process_yaml_content_clash(
     final_proxies.append({"name": "dns-out", "type": "dns"})
     template_data["proxies"] = final_proxies
 
-    processed_data = process_data(template_data)
-    return yaml.dump(
-        processed_data,
-        allow_unicode=True,
-        sort_keys=False,
-        default_flow_style=False,
-        width=float("inf"),
-    ).encode("utf-8")
+    return dump_yaml(template_data)
 
 
 def inject_custom_clash_node(yaml_bytes: bytes, node_path: Path) -> bytes:
@@ -221,72 +197,10 @@ def inject_custom_clash_node(yaml_bytes: bytes, node_path: Path) -> bytes:
             if isinstance(node, dict) and "name" in node:
                 config.setdefault("proxies", []).append(node)
 
-        processed_data = process_data(config)
-        return yaml.dump(
-            processed_data,
-            allow_unicode=True,
-            sort_keys=False,
-            default_flow_style=False,
-            width=float("inf"),
-        ).encode("utf-8")
+        return dump_yaml(config)
     except Exception as e:
         logger.error(f"[Clash] Inject Error: {e}")
         return yaml_bytes
-
-
-# ================= FINAL FORMATTING =================
-class FinalFlowDict(dict):
-    pass
-
-
-class FinalFlowList(list):
-    pass
-
-
-def final_flow_mapping_representer(dumper, data):
-    return dumper.represent_mapping("tag:yaml.org,2002:map", data, flow_style=True)
-
-
-def final_flow_sequence_representer(dumper, data):
-    return dumper.represent_sequence("tag:yaml.org,2002:seq", data, flow_style=True)
-
-
-yaml.add_representer(FinalFlowDict, final_flow_mapping_representer)
-yaml.add_representer(FinalFlowList, final_flow_sequence_representer)
-
-
-def final_format_data(data, level=0):
-    if isinstance(data, dict):
-        if level > 0 and all(not isinstance(v, (dict, list)) for v in data.values()):
-            return FinalFlowDict(
-                {k: final_format_data(v, level + 1) for k, v in data.items()}
-            )
-        return {k: final_format_data(v, level + 1) for k, v in data.items()}
-
-    elif isinstance(data, list):
-        if len(data) == 0:
-            return FinalFlowList([])
-
-        if all(isinstance(i, dict) for i in data):
-            return [
-                FinalFlowDict(
-                    {k: final_format_data(v, level + 1) for k, v in i.items()}
-                )
-                for i in data
-            ]
-
-        if level <= 1:
-            return [final_format_data(i, level + 1) for i in data]
-
-        if all(not isinstance(i, (dict, list)) for i in data):
-            return FinalFlowList([final_format_data(i, level + 1) for i in data])
-
-        return [final_format_data(i, level + 1) for i in data]
-
-    return data
-
-
-# ====================================================
 
 
 def handle_request(
@@ -339,16 +253,6 @@ def handle_request(
 
         # Unconditionally inject custom local nodes for all configs
         output_bytes = inject_custom_clash_node(output_bytes, custom_node_path)
-
-        final_config = yaml.safe_load(output_bytes)
-        formatted_config = final_format_data(final_config)
-        output_bytes = yaml.dump(
-            formatted_config,
-            allow_unicode=True,
-            sort_keys=False,
-            default_flow_style=False,
-            width=float("inf"),
-        ).encode("utf-8")
 
         response = send_file(
             io.BytesIO(output_bytes),
