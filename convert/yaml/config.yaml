@@ -120,8 +120,8 @@ rule-providers:
   youtube-site: {proxy: M, interval: 86400, type: http, format: mrs, behavior: domain, url: "https://rule.346211.xyz/youtube-site.mrs"}
   tencent-site: {proxy: M, interval: 86400, type: http, format: mrs, behavior: domain, url: "https://rule.346211.xyz/tencent-site.mrs"}
 rules:
-  - AND,((DST-PORT,443),(NETWORK,UDP)),REJECT
   - DST-PORT,53,dns-out
+  - AND,((DST-PORT,443),(NETWORK,UDP)),REJECT
   - DST-PORT,853,REJECT
   - RULE-SET,reject-site,REJECT
   - RULE-SET,ad-site,AD
